@@ -1364,6 +1364,51 @@ class FuzzStarCiIntegrationTest {
     }
 
     @Test
+    void v31AdminStaffErpShouldOnboardLookupAndOffboardOnPostgres() {
+        OffsetDateTime now = OffsetDateTime.now();
+        String s = UUID.randomUUID().toString().substring(0, 8);
+        User admin = insertCiUser("ci_staff_a_" + s, now);
+        admin.setRole("ADMIN");
+        userMapper.updateById(admin);
+        User member = insertCiUser("ci_staff_m_" + s, now);
+        User inactive = insertCiUser("ci_staff_inactive_" + s, now);
+        inactive.setStatus("BANNED");
+        userMapper.updateById(inactive);
+
+        var staffService = context.getBean(com.fuzstar.backend.staff.service.AdminStaffService.class);
+        var lookup = staffService.searchUsers("ci_staff_m_" + s, 10);
+        assertThat(lookup).anyMatch(v -> v.id().equals(member.getId()));
+        var memberLookup = lookup.stream().filter(v -> v.id().equals(member.getId())).findFirst().orElseThrow();
+        assertThat(memberLookup.emailMasked()).contains("***").endsWith("@example.com");
+        assertThat(memberLookup.emailMasked()).isNotEqualTo(member.getEmail());
+
+        var candidates = staffService.searchCandidates("ci_staff_", 50);
+        assertThat(candidates).noneMatch(v -> v.id().equals(inactive.getId()));
+
+        var onboarded = staffService.onboard(admin.getId(), member.getId(), "MODERATOR", "内容审核员", "审核组", "CI onboarding");
+        assertThat(onboarded.role()).isEqualTo("MODERATOR");
+        assertThat(onboarded.staffStatus()).isEqualTo("ACTIVE");
+        assertThat(onboarded.department()).isEqualTo("审核组");
+        assertThat(userMapper.selectById(member.getId()).getRole()).isEqualTo("MODERATOR");
+        assertThat(userMapper.selectById(member.getId()).getSecurityVersion()).isGreaterThan(member.getSecurityVersion());
+
+        var summary = staffService.overview();
+        assertThat(summary.activeAdmins()).isGreaterThanOrEqualTo(1);
+        assertThat(summary.activeModerators()).isGreaterThanOrEqualTo(1);
+        assertThat(staffService.list("ci_staff_m_" + s, "ACTIVE", 100))
+                .anyMatch(v -> v.id().equals(member.getId()) && "MODERATOR".equals(v.role()));
+
+        var offboarded = staffService.offboard(admin.getId(), member.getId(), "CI offboarding", "已交接");
+        assertThat(offboarded.role()).isEqualTo("USER");
+        assertThat(offboarded.staffStatus()).isEqualTo("TERMINATED");
+        assertThat(offboarded.leftAt()).isNotNull();
+        assertThat(offboarded.offboardReason()).isEqualTo("CI offboarding");
+        assertThat(userMapper.selectById(member.getId()).getRole()).isEqualTo("USER");
+        assertThat(staffService.list("ci_staff_m_" + s, "TERMINATED", 100))
+                .anyMatch(v -> v.id().equals(member.getId()));
+    }
+
+    @Test
     void horizontalIdorChecksShouldPreventCrossUserAccess() throws Exception {
         var jwtSvc = context.getBean(com.fuzstar.backend.security.auth.JwtTokenService.class);
         OffsetDateTime now = OffsetDateTime.now();

@@ -9,9 +9,9 @@
 > - 开放平台与 OAuth 2.1 指南：[OPEN_PLATFORM_GUIDE.md](./OPEN_PLATFORM_GUIDE.md)
 > - 在线 OpenAPI / Swagger UI（仅 `dev` profile 默认开启）：`/swagger-ui.html`、`/v3/api-docs`
 
-- **控制器总数**：`69`
-- **业务端点总数**：`422`
-- **模块分组数（`@Tag`）**：`68`
+- **控制器总数**：`71`
+- **业务端点总数**：`431`
+- **模块分组数（`@Tag`）**：`70`
 - **技术栈**：Java 21 · Spring Boot 4.2.0 · Spring Security 7.0 · OAuth 2.1 / OIDC · PostgreSQL 17 · Redis 7 · Flyway V1–V24
 
 ## 1. 通用约定
@@ -110,7 +110,9 @@
 | [Admin - Forum Boards, Moderators & Trust Levels](#admin---forum-boards-moderators-trust-levels) | 1 | 6 | `/api/v1/admin/forum` |
 | [Admin - Four-Eyes Dual Approval](#admin---four-eyes-dual-approval) | 1 | 4 | `/api/v1/admin/approvals` |
 | [Admin - Multi-Provider SMS Configuration](#admin---multi-provider-sms-configuration) | 1 | 3 | `/api/v1/admin/sms` |
+| [Admin - Staff / Mini ERP Directory](#admin---staff-mini-erp-directory) | 1 | 7 | `/api/v1/admin/staff` |
 | [Admin - Transactional Outbox & Pluggable MQ](#admin---transactional-outbox-pluggable-mq) | 1 | 3 | `/api/v1/admin/outbox` |
+| [Admin - User Directory Lookup](#admin---user-directory-lookup) | 1 | 2 | `/api/v1/admin/users` |
 | [Admin Governance Analytics](#admin-governance-analytics) | 1 | 1 | `/api/v1/admin/analytics` |
 | [Albums (Photographer Collections)](#albums-photographer-collections) | 1 | 6 | `/api/v1/albums`, `/api/v1/albums/{id}` |
 | [AuditController](#auditcontroller) | 1 | 3 | `/api/v1/admin/audit` |
@@ -273,6 +275,22 @@
 | `PUT` | `/api/v1/admin/sms/active` | ROLE_ADMIN | Switch active SMS provider and dry-run mode · 限流: `ratelimit.write_per_minute` |
 | `PUT` | `/api/v1/admin/sms/providers/{provider}` | ROLE_ADMIN | Update SMS provider settings (secrets encrypted at rest) · 限流: `ratelimit.write_per_minute` |
 
+### Admin - Staff / Mini ERP Directory
+
+#### AdminStaffController（7 个端点）
+
+> 源码：[AdminStaffController.java](../src/main/java/com/fuzstar/backend/staff/controller/AdminStaffController.java)
+
+| 方法 | 路径 | 鉴权 | 说明 / 配置 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/admin/staff` | ROLE_ADMIN | List administrators and moderators with staff profile and status |
+| `GET` | `/api/v1/admin/staff/overview` | ROLE_ADMIN | Staff roster summary counts for the ERP overview |
+| `GET` | `/api/v1/admin/staff/candidates` | ROLE_ADMIN | Search user accounts by userId, username, nickname or email for onboarding |
+| `GET` | `/api/v1/admin/staff/{userId}` | ROLE_ADMIN | Get one staff profile with roles and effective permissions |
+| `POST` | `/api/v1/admin/staff` | ROLE_ADMIN | Onboard an existing user as ADMIN or MODERATOR · 限流: `ratelimit.write_per_minute` |
+| `PUT` | `/api/v1/admin/staff/{userId}` | ROLE_ADMIN | Update staff title, department, note or on-leave status · 限流: `ratelimit.write_per_minute` |
+| `POST` | `/api/v1/admin/staff/{userId}/offboard` | ROLE_ADMIN | Offboard a staff member: demote to USER, revoke custom roles and active sessions · 限流: `ratelimit.write_per_minute` |
+
 ### Admin - Transactional Outbox & Pluggable MQ
 
 #### AdminOutboxController（3 个端点）
@@ -284,6 +302,17 @@
 | `GET` | `/api/v1/admin/outbox/dead` | ROLE_ADMIN | List dead-letter outbox events |
 | `POST` | `/api/v1/admin/outbox/{id}/retry` | ROLE_ADMIN | Replay a dead-letter outbox event |
 | `GET` | `/api/v1/admin/outbox/mq-providers` | ROLE_ADMIN | List active MQ provider and reserved MQ adapters status |
+
+### Admin - User Directory Lookup
+
+#### AdminUserDirectoryController（2 个端点）
+
+> 源码：[AdminUserDirectoryController.java](../src/main/java/com/fuzstar/backend/staff/controller/AdminUserDirectoryController.java)
+
+| 方法 | 路径 | 鉴权 | 说明 / 配置 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/admin/users/search` | ROLE_ADMIN | Search users by exact userId, username, nickname or email (masked result) |
+| `GET` | `/api/v1/admin/users/{userId}` | ROLE_ADMIN | Get one user directory profile including staff status and roles |
 
 ### Admin Governance Analytics
 

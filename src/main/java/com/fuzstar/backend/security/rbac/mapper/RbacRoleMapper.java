@@ -28,6 +28,9 @@ public interface RbacRoleMapper extends BaseMapper<RbacRole> {
     @Delete("DELETE FROM rbac_user_roles WHERE user_id = #{userId} AND role_id = #{roleId}")
     int revokeUserRole(@Param("userId") Long userId, @Param("roleId") Long roleId);
 
+    @Delete("DELETE FROM rbac_user_roles WHERE user_id = #{userId}")
+    int revokeAllUserRoles(@Param("userId") Long userId);
+
     @Select("""
             SELECT r.id, r.role_key, r.display_name, r.description, r.is_system, r.enabled, r.created_at, r.updated_at
             FROM rbac_roles r
